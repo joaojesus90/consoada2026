@@ -113,7 +113,9 @@ $('folha').onclick = (e) => { if (e.target === $('folha')) $('folha').close(); }
 $('novo').onclick = () => mostrar({});
 $('partilhar').onclick = async () => {
   const url = location.origin + location.pathname;
-  if (navigator.share) { try { await navigator.share({ title: 'Consoada 2026', url }); } catch { /* cancelado */ } return; }
+  // No computador só copia o link; a partilha do Windows abria o WhatsApp do PC sem sessão iniciada.
+  const telemovel = matchMedia('(pointer: coarse)').matches;
+  if (telemovel && navigator.share) { try { await navigator.share({ title: 'Consoada 2026', url }); } catch { /* cancelado */ } return; }
   try { await navigator.clipboard.writeText(url); avisar('Link copiado.'); } catch { avisar(url); }
 };
 
