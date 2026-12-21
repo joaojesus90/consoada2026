@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Consoada 2026</title>
+<meta name="description" content="Vê o que já está na mesa e diz o que levas.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b3f8f">
+<meta property="og:title" content="Consoada 2026">
+<meta property="og:description" content="Vê o que já está na mesa e diz o que levas.">
+<meta property="og:image" content="https://joaojesus90.github.io/consoada2026/capa.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="placa">
+    <h1>Consoada <span>2026</span></h1>
+    <p>O que é que levas para a mesa?</p>
+  </div>
+</header>
+<main>
+  <p id="estado" role="status">A abrir a lista…</p>
+  <div id="lista"></div>
+</main>
+<div class="fundo" id="fundo" hidden>
+  <button class="principal" id="novo" type="button">Eu levo…</button>
+  <button class="partilhar" id="partilhar" type="button">Partilhar</button>
+</div>
+
+<dialog id="folha" aria-labelledby="folha-titulo">
+  <form id="form" novalidate>
+    <h2 id="folha-titulo">Eu levo…</h2>
+    <fieldset>
+      <legend>Categoria</legend>
+      <div id="cats"></div>
+    </fieldset>
+    <label for="item">O que levas</label>
+    <input id="item" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
+    <label for="quem">O teu nome</label>
+    <input id="quem" maxlength="40" autocomplete="given-name" autocapitalize="words" enterkeyhint="done">
+    <p id="erro" role="alert"></p>
+    <button class="principal" id="guardar">Pôr na lista</button>
+    <div class="secundarios">
+      <button type="button" id="tirar" class="perigo">Tirar da lista</button>
+      <button type="button" id="fechar">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+<div id="aviso" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
