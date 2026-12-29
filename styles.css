@@ -7,7 +7,7 @@ body{margin:0;background:var(--branco);color:var(--tinta);font:400 18px/1.45 Fig
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--baga);outline-offset:2px}
-header{background:var(--azul) url(azulejo.svg) center top/80px;padding:calc(44px + env(safe-area-inset-top)) 20px 44px;display:grid;place-items:center}
+header{background:var(--azul) url(azulejo.svg?v=3) center top/80px;padding:calc(44px + env(safe-area-inset-top)) 20px 44px;display:grid;place-items:center}
 .placa{background:var(--azul);color:#fff;padding:22px 28px 22px;text-align:center;box-shadow:0 0 0 4px var(--azul),0 0 0 6px var(--ouro);max-width:440px;width:100%}
 h1{font:400 clamp(34px,10vw,46px)/1.05 "Young Serif",Georgia,serif;margin:0;color:#fff}
 .placa p{margin:8px 0 0;color:#d8dcef}
