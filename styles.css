@@ -98,3 +98,19 @@ summary{min-height:48px;display:flex;align-items:center;color:var(--suave);font-
 #n-erro:empty{display:none}
 #n-form .principal{margin-top:16px;font-size:21px;min-height:60px}
 .linha-form .principal{width:auto;flex:none;font-size:20px;min-height:56px}
+
+#falta.erro{background:#fde6e1;border-left-color:var(--baga);color:#7a1d0c;font-weight:700}
+li.alerta{background:#fff3f0;box-shadow:inset 4px 0 0 var(--baga)}
+li.alerta .visto::before{border-color:var(--baga)}
+li .meta .aviso-linha{color:var(--baga);font-weight:700}
+.alarme{margin-top:16px;padding:14px 16px;background:#fde6e1;border-left:5px solid var(--baga);border-radius:8px;color:#5c1609}
+.alarme p{margin:0 0 10px;font-weight:600}
+.alarme .principal{width:100%;min-height:56px}
+.alarme .secundario{margin-top:2px}
+.dica{margin:8px 0 0;color:var(--suave);font-size:18px}
+.exemplo{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.exemplo span{padding:6px 12px;border-radius:8px;font-weight:700;font-size:17px}
+.exemplo .sim{background:#e7f3e7;color:#1f5d24}
+.exemplo .nao{background:#fde6e1;color:var(--baga);text-decoration:line-through}
+.erro-txt{color:var(--baga);font-weight:600;margin:0}
+.erro-txt:empty{display:none}

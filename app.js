@@ -26,18 +26,31 @@ let loja = null, itens = null, vistos = null, aberto = null, novaCat = 'outros',
 let vista = guardado('ano-vista') === 'loja' ? 'loja' : 'tipo';
 let eu = guardado('ano-nome');
 
+// Nomes de pessoas: os que já aparecem na lista, o de quem usa este telemóvel e nomes comuns.
+const COMUNS = 'ana maria joao jp silvia tania catia miriam miri pedro paulo rui jose manuel antonio carlos luis sofia ines rita sara joana marta beatriz carolina mariana filipa patricia sandra susana paula teresa fernanda isabel helena cristina vania diana raquel andreia daniela carla luisa fatima conceicao goncalo tiago ricardo nuno bruno hugo andre miguel francisco eu avo mae pai tia tio mana mano prima primo'.split(' ');
+const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function pareceNome(t) {
+  const conhecidos = new Set([...COMUNS, ...nomes().map(norm), ...(eu ? [norm(eu)] : [])]);
+  const partes = norm(t).split(/[\s,/&+]+/).filter((p) => p && !['e', 'a', 'o', 'da', 'do', 'de'].includes(p));
+  return partes.length > 0 && partes.length <= 3 && partes.every((p) => conhecidos.has(p));
+}
+const semDono = (x) => x.feito && !x.quem;
+const problema = (x) => semDono(x) || pareceNome(x.item);
 const atual = () => itens?.find((x) => x.id === aberto);
 const lojas = () => [...new Set((itens || []).map((x) => x.onde).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
 const nomes = () => [...new Set((itens || []).map((x) => x.quem).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
 
 // ---------- lista
 function linha(x, novos, mostrarCat) {
-  const li = el('li', (novos.includes(x.id) ? 'nova ' : '') + (x.feito ? 'feito' : ''));
-  const v = botao('visto', '', () => gravar(loja.mudar(x.id, { feito: !x.feito }), x.feito ? 'Voltou a faltar.' : 'Comprado.'));
-  v.setAttribute('aria-pressed', String(!!x.feito));
-  v.setAttribute('aria-label', (x.feito ? 'Desmarcar ' : 'Marcar como comprado: ') + x.item);
+  const ok = x.feito && x.quem;
+  const li = el('li', (novos.includes(x.id) ? 'nova ' : '') + (ok ? 'feito ' : '') + (problema(x) ? 'alerta' : ''));
+  const v = botao('visto', '', () => carregarCirculo(x));
+  v.setAttribute('aria-pressed', String(!!ok));
+  v.setAttribute('aria-label', (ok ? 'Desmarcar ' : 'Marcar como comprado: ') + x.item);
   const meta = el('span', 'meta');
-  meta.append(x.quem ? el('span', '', x.quem) : el('span', 'falta', 'Quem compra?'));
+  if (pareceNome(x.item)) meta.append(el('span', 'aviso-linha', '⚠ Isto é um nome, não uma compra. Toca para corrigir.'));
+  else if (semDono(x)) meta.append(el('span', 'aviso-linha', '⚠ Marcado sem nome. Toca e diz quem comprou.'));
+  else meta.append(x.quem ? el('span', '', x.quem) : el('span', 'falta', 'Quem compra?'));
   if (x.onde) meta.append(el('span', 'onde', x.onde));
   if (mostrarCat) meta.append(el('span', 'onde', NOME[x.cat]));
   const b = botao('abrir', null, () => mostrar(x.id));
@@ -71,11 +84,17 @@ function desenhar(novosItens) {
   itens.sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id));
   const novos = vistos && novosItens ? itens.filter((x) => !vistos.has(x.id)).map((x) => x.id) : [];
   vistos = new Set(itens.map((x) => x.id));
-  const semQuem = itens.filter((x) => !x.quem).length, porComprar = itens.filter((x) => !x.feito).length;
+  const semQuem = itens.filter((x) => !x.quem).length, porComprar = itens.filter((x) => !(x.feito && x.quem)).length;
+  const maus = itens.filter(problema).length;
+  if (maus) {
+    $('falta').textContent = maus === 1 ? '⚠ Há 1 coisa por corrigir. Está marcada a vermelho.' : `⚠ Há ${maus} coisas por corrigir. Estão marcadas a vermelho.`;
+    $('falta').className = 'erro';
+  } else {
   $('falta').textContent = semQuem
     ? (semQuem === 1 ? 'Falta alguém para comprar 1 coisa. Toca nela.' : `Falta alguém para comprar ${semQuem} coisas. Toca numa delas.`)
     : porComprar ? `Já há quem compre tudo. Faltam comprar ${porComprar}.` : 'Está tudo comprado.';
   $('falta').className = semQuem ? '' : 'feito';
+  }
   for (const b of document.querySelectorAll('#vistas button')) b.setAttribute('aria-pressed', String(b.dataset.v === vista));
 
   if (vista === 'tipo') {
@@ -89,9 +108,17 @@ function desenhar(novosItens) {
   if ($('folha').open) preencher();
 }
 
+// O círculo só risca quando já há quem compre. Sem nome, abre a folha e pede-o primeiro.
+function carregarCirculo(x) {
+  if (x.quem) { gravar(loja.mudar(x.id, { feito: !x.feito }), x.feito ? 'Voltou a faltar.' : 'Comprado.'); return; }
+  mostrar(x.id, true);
+}
+
 // ---------- folha de uma compra
-function mostrar(id) {
+let paraRiscar = false;
+function mostrar(id, riscar) {
   aberto = id;
+  paraRiscar = !!riscar;
   $('f-nome').hidden = true;
   $('f-loja-form').hidden = true;
   $('f-mais').open = false;
@@ -99,6 +126,7 @@ function mostrar(id) {
   $('f-tirar').textContent = 'Tirar da lista';
   preencher(true);
   $('folha').showModal();
+  if (paraRiscar || semDono(atual())) pedirNome();
   $('f-titulo').focus?.();
 }
 
@@ -106,6 +134,15 @@ function preencher(tudo) {
   const x = atual();
   if (!x) { $('folha').close(); return; }
   $('f-titulo').textContent = x.item;
+  const nomeErrado = pareceNome(x.item);
+  $('f-alerta').hidden = !(nomeErrado || paraRiscar || semDono(x));
+  $('f-alerta-txt').textContent = nomeErrado
+    ? `«${x.item}» é um nome de pessoa, não uma coisa para comprar. Muda para o que é preciso, por exemplo «Gelo», ou tira da lista.`
+    : 'Para marcar como comprado, diz primeiro quem comprou. Toca no teu nome em baixo.';
+  $('f-alerta-corrigir').hidden = !nomeErrado;
+  for (const id of ['f-quem', 'f-onde', 'f-feito']) $(id).hidden = nomeErrado;
+  if (nomeErrado) $('f-nome').hidden = true;
+  if (nomeErrado && !$('f-mais').open) $('f-mais').open = true;
   const meu = eu && x.quem === eu;
   $('f-quem-atual').textContent = x.quem ? (meu ? 'Compras tu.' : `Compra: ${x.quem}`) : 'Ainda ninguém.';
   $('f-eu').hidden = meu;
@@ -126,8 +163,8 @@ function preencher(tudo) {
   }));
   $('f-lojas').replaceChildren(...chips);
 
-  $('f-feito').setAttribute('aria-pressed', String(!!x.feito));
-  $('f-feito').textContent = x.feito ? 'Já está comprado' : 'Marcar como comprado';
+  $('f-feito').setAttribute('aria-pressed', String(!!(x.feito && x.quem)));
+  $('f-feito').textContent = x.feito && x.quem ? 'Já está comprado' : 'Marcar como comprado';
 
   if (tudo) {
     $('f-item').value = x.item;
@@ -144,24 +181,29 @@ function ficarComIsto(nome) {
   eu = nome;
   guardado('ano-nome', nome);
   $('f-nome').hidden = true;
-  mudar({ quem: nome }, 'Ficou para ti. Obrigado!');
+  const x = atual();
+  if (paraRiscar || semDono(x)) {
+    paraRiscar = false;
+    mudar({ quem: nome, feito: true }, 'Comprado por ' + nome + '. Obrigado!');
+  } else mudar({ quem: nome }, 'Ficou para ti. Obrigado!');
 }
 
-$('f-eu').onclick = () => {
-  if (eu) { ficarComIsto(eu); return; }
+function pedirNome() {
   const ns = nomes().map((n) => botao('chip', n, () => ficarComIsto(n)));
   $('f-nomes').replaceChildren(...ns);
   $('f-nomes').hidden = !ns.length;
   $('f-nome').hidden = false;
-  $('f-nome-input').value = '';
-  if (!ns.length) $('f-nome-input').focus();
-};
+  $('f-nome-input').value = eu || '';
+  if (!ns.length && !eu) $('f-nome-input').focus();
+}
+$('f-eu').onclick = () => { if (eu) ficarComIsto(eu); else pedirNome(); };
 $('f-nome-form').onsubmit = (e) => {
   e.preventDefault();
   const n = $('f-nome-input').value.trim();
-  if (n) ficarComIsto(n); else $('f-nome-input').focus();
+  if (!n) { $('f-nome-input').focus(); return; }
+  ficarComIsto(n);
 };
-$('f-largar').onclick = () => mudar({ quem: '' }, 'Voltou a ficar livre.');
+$('f-largar').onclick = () => mudar({ quem: '', feito: false }, 'Voltou a ficar livre.');
 $('f-loja-form').onsubmit = (e) => {
   e.preventDefault();
   const o = $('f-loja-input').value.trim();
@@ -171,12 +213,17 @@ $('f-loja-form').onsubmit = (e) => {
 };
 $('f-feito').onclick = () => {
   const x = atual();
-  if (x) mudar({ feito: !x.feito }, x.feito ? 'Voltou a faltar.' : 'Comprado.');
+  if (!x) return;
+  if (!x.quem) { paraRiscar = true; preencher(); pedirNome(); $('f-alerta').scrollIntoView({ block: 'nearest' }); return; }
+  mudar({ feito: !x.feito }, x.feito ? 'Voltou a faltar.' : 'Comprado.');
 };
+$('f-alerta-corrigir').onclick = () => { $('f-mais').open = true; $('f-item').select(); $('f-item').focus(); };
 $('f-editar').onsubmit = (e) => {
   e.preventDefault();
   const item = $('f-item').value.trim(), cat = document.querySelector('[name=cat]:checked')?.value;
   if (!item) { $('f-item').focus(); return; }
+  if (pareceNome(item)) { $('f-item-erro').textContent = `«${item}» é um nome de pessoa. Escreve a coisa que é preciso comprar, por exemplo «Gelo».`; $('f-item').focus(); return; }
+  $('f-item-erro').textContent = '';
   mudar({ item, cat }, 'Guardado.');
   $('f-mais').open = false;
 };
@@ -207,17 +254,31 @@ function mostrarNova(cat) {
   $('n-titulo').textContent = cat ? `O que é preciso em ${NOME[cat]}?` : 'O que é preciso?';
   $('n-item').value = '';
   $('n-erro').textContent = '';
+  $('n-aviso').hidden = true;
+  $('n-por').hidden = false;
   $('nova').showModal();
   $('n-item').focus();
 }
 $('n-form').onsubmit = (e) => {
   e.preventDefault();
   const item = $('n-item').value.trim();
-  if (!item) { $('n-erro').textContent = 'Escreve o que é preciso.'; $('n-item').focus(); return; }
+  if (!item) { $('n-erro').textContent = 'Escreve o que é preciso comprar.'; $('n-item').focus(); return; }
+  if (pareceNome(item) && $('n-aviso').dataset.texto !== item) {
+    $('n-aviso').dataset.texto = item;
+    $('n-aviso-txt').textContent = `«${item}» é um nome de pessoa. Aqui escreve-se a coisa que é preciso comprar.`;
+    $('n-aviso').hidden = false;
+    $('n-por').hidden = true;
+    return;
+  }
+  $('n-aviso').hidden = true;
+  $('n-aviso').dataset.texto = '';
   $('nova').close();
   gravar(loja.juntar({ cat: novaCat, item, quem: '', onde: '', feito: false }), 'Está na lista.');
 };
-$('n-item').oninput = () => { $('n-erro').textContent = ''; };
+$('n-item').oninput = () => { $('n-erro').textContent = ''; $('n-aviso').hidden = true; $('n-aviso').dataset.texto = ''; $('n-por').hidden = false; };
+$('n-corrigir').onclick = () => { $('n-aviso').hidden = true; $('n-aviso').dataset.texto = ''; $('n-por').hidden = false; $('n-item').select(); $('n-item').focus(); };
+$('n-sim').onclick = () => $('n-form').requestSubmit();
+$('f-item').oninput = () => { $('f-item-erro').textContent = ''; };
 $('n-fechar').onclick = () => $('nova').close();
 $('nova').onclick = (e) => { if (e.target === $('nova')) $('nova').close(); };
 $('novo').onclick = () => mostrarNova(null);

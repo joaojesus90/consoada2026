@@ -11,7 +11,7 @@
           && d.item is string && d.item.size() > 0 && d.item.size() <= 80
           && d.quem is string && d.quem.size() <= 40
           && d.onde is string && d.onde.size() <= 40
-          && d.feito is bool
+          && d.feito is bool && (d.feito == false || d.quem.size() > 0)
           && d.ts is timestamp;
       }
       allow read: if true;
