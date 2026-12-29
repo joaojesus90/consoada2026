@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="icon.png?v=3">
 <link rel="apple-touch-icon" href="icon.png?v=3">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <header>
@@ -26,41 +26,76 @@
 <main>
   <p id="estado" role="status">A abrir a lista…</p>
   <p id="falta" role="status"></p>
+  <div id="lista"></div>
   <div id="vistas" role="group" aria-label="Arrumar a lista" hidden>
     <button type="button" data-v="tipo">Por tipo</button>
     <button type="button" data-v="loja">Por loja</button>
   </div>
-  <div id="lista"></div>
 </main>
 <div class="fundo" id="fundo" hidden>
   <button class="principal" id="novo" type="button">Juntar à lista</button>
   <button class="partilhar" id="partilhar" type="button">Partilhar</button>
 </div>
 
-<dialog id="folha" aria-labelledby="folha-titulo">
-  <form id="form" novalidate>
-    <h2 id="folha-titulo">Juntar à lista</h2>
-    <label for="item">O que é preciso</label>
-    <input id="item" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
-    <fieldset>
-      <legend>Tipo</legend>
-      <div id="cats"></div>
-    </fieldset>
-    <div class="rotulo"><label for="quem">Quem compra</label><button type="button" id="eu" class="eu" hidden></button></div>
-    <input id="quem" maxlength="40" autocomplete="given-name" autocapitalize="words" placeholder="Pode ficar em branco">
-    <label for="onde">Onde se compra</label>
-    <input id="onde" maxlength="40" list="lojas" autocomplete="off" autocapitalize="sentences" placeholder="Ex.: mercado, talho, supermercado">
-    <datalist id="lojas"></datalist>
-    <label class="check"><input type="checkbox" id="feito"> Já está comprado</label>
-    <p id="erro" role="alert"></p>
-    <button class="principal" id="guardar">Pôr na lista</button>
-    <div class="secundarios">
-      <button type="button" id="tirar" class="perigo">Tirar da lista</button>
-      <button type="button" id="fechar">Cancelar</button>
+<dialog id="folha" aria-labelledby="f-titulo">
+  <div class="folha">
+    <h2 id="f-titulo"></h2>
+
+    <div id="f-quem" class="bloco">
+      <p class="pergunta">Quem compra?</p>
+      <p id="f-quem-atual" class="atual"></p>
+      <button type="button" class="principal" id="f-eu">Eu compro isto</button>
+      <button type="button" class="ligeiro" id="f-largar">Afinal não posso</button>
     </div>
+
+    <div id="f-nome" class="bloco" hidden>
+      <p class="pergunta">Quem és tu?</p>
+      <div id="f-nomes" class="chips"></div>
+      <form id="f-nome-form" class="linha-form">
+        <input id="f-nome-input" maxlength="40" autocomplete="given-name" autocapitalize="words" placeholder="Escreve o teu nome" aria-label="O teu nome">
+        <button class="principal curto">Sou eu</button>
+      </form>
+    </div>
+
+    <div class="bloco">
+      <p class="pergunta">Onde se compra?</p>
+      <div id="f-lojas" class="chips"></div>
+      <form id="f-loja-form" class="linha-form" hidden>
+        <input id="f-loja-input" maxlength="40" autocapitalize="sentences" placeholder="Nome da loja" aria-label="Nome da loja">
+        <button class="principal curto">Pôr</button>
+      </form>
+    </div>
+
+    <button type="button" class="comprado" id="f-feito" aria-pressed="false"></button>
+
+    <details id="f-mais">
+      <summary>Mudar o nome ou tirar da lista</summary>
+      <form id="f-editar">
+        <label for="f-item">Nome</label>
+        <input id="f-item" maxlength="80" autocapitalize="sentences">
+        <fieldset>
+          <legend>Tipo</legend>
+          <div id="cats" class="chips"></div>
+        </fieldset>
+        <button class="secundario">Guardar o nome e o tipo</button>
+        <button type="button" id="f-tirar" class="perigo">Tirar da lista</button>
+      </form>
+    </details>
+
+    <button type="button" class="fechar" id="f-fechar">Fechar</button>
+  </div>
+</dialog>
+
+<dialog id="nova" aria-labelledby="n-titulo">
+  <form class="folha" id="n-form" novalidate>
+    <h2 id="n-titulo">O que é preciso?</h2>
+    <input id="n-item" maxlength="80" autocomplete="off" autocapitalize="sentences" aria-labelledby="n-titulo" placeholder="Ex.: gelo, pão, guardanapos">
+    <p id="n-erro" role="alert"></p>
+    <button class="principal">Pôr na lista</button>
+    <button type="button" class="fechar" id="n-fechar">Cancelar</button>
   </form>
 </dialog>
 <div id="aviso" role="status"></div>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
