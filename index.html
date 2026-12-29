@@ -4,46 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Passagem de Ano</title>
-<meta name="description" content="Vê o que falta e diz o que levas.">
+<meta name="description" content="Lista de compras: quem compra o quê, e onde.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#10183a">
 <meta property="og:title" content="Passagem de Ano">
-<meta property="og:description" content="Vê o que falta e diz o que levas.">
+<meta property="og:description" content="Lista de compras: quem compra o quê, e onde.">
 <meta property="og:image" content="https://joaojesus90.github.io/passagem-de-ano/capa.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <header>
   <div class="placa">
     <p class="data">31 de dezembro</p>
     <h1>Passagem de Ano</h1>
-    <p>Fica com uma coisa da lista ou junta outra.</p>
+    <p>Quem compra o quê, e onde.</p>
   </div>
 </header>
 <main>
   <p id="estado" role="status">A abrir a lista…</p>
   <p id="falta" role="status"></p>
+  <div id="vistas" role="group" aria-label="Arrumar a lista" hidden>
+    <button type="button" data-v="tipo">Por tipo</button>
+    <button type="button" data-v="loja">Por loja</button>
+  </div>
   <div id="lista"></div>
 </main>
 <div class="fundo" id="fundo" hidden>
-  <button class="principal" id="novo" type="button">Eu levo…</button>
+  <button class="principal" id="novo" type="button">Juntar à lista</button>
   <button class="partilhar" id="partilhar" type="button">Partilhar</button>
 </div>
 
 <dialog id="folha" aria-labelledby="folha-titulo">
   <form id="form" novalidate>
-    <h2 id="folha-titulo">Eu levo…</h2>
+    <h2 id="folha-titulo">Juntar à lista</h2>
+    <label for="item">O que é preciso</label>
+    <input id="item" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
     <fieldset>
-      <legend>Categoria</legend>
+      <legend>Tipo</legend>
       <div id="cats"></div>
     </fieldset>
-    <label for="item">O que levas</label>
-    <input id="item" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
-    <label for="quem">O teu nome</label>
-    <input id="quem" maxlength="40" autocomplete="given-name" autocapitalize="words" enterkeyhint="done">
+    <div class="rotulo"><label for="quem">Quem compra</label><button type="button" id="eu" class="eu" hidden></button></div>
+    <input id="quem" maxlength="40" autocomplete="given-name" autocapitalize="words" placeholder="Pode ficar em branco">
+    <label for="onde">Onde se compra</label>
+    <input id="onde" maxlength="40" list="lojas" autocomplete="off" autocapitalize="sentences" placeholder="Ex.: mercado, talho, supermercado">
+    <datalist id="lojas"></datalist>
+    <label class="check"><input type="checkbox" id="feito"> Já está comprado</label>
     <p id="erro" role="alert"></p>
     <button class="principal" id="guardar">Pôr na lista</button>
     <div class="secundarios">
@@ -53,6 +61,6 @@
   </form>
 </dialog>
 <div id="aviso" role="status"></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

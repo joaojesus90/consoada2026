@@ -1,14 +1,17 @@
-// Bloco a juntar às regras do projeto mjflix, sem apagar o que já lá está.
-// Colar logo a seguir à linha:  match /databases/{database}/documents {
+// Blocos a juntar às regras do projeto mjflix, sem apagar o que já lá está,
+// logo a seguir à linha:  match /databases/{database}/documents {
+// (o bloco consoada2026, colado a 21 dez 2026, pode ficar como está.)
 
-    match /consoada2026/{id} {
+    match /passagem2026/{id} {
       function valido() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['cat', 'item', 'quem', 'ts'])
-          && d.keys().hasAll(['cat', 'item', 'quem', 'ts'])
+        return d.keys().hasOnly(['cat', 'item', 'quem', 'onde', 'feito', 'ts'])
+          && d.keys().hasAll(['cat', 'item', 'quem', 'onde', 'feito', 'ts'])
           && d.cat in ['pratos', 'entradas', 'doces', 'bebidas', 'outros']
           && d.item is string && d.item.size() > 0 && d.item.size() <= 80
-          && d.quem is string && d.quem.size() > 0 && d.quem.size() <= 40
+          && d.quem is string && d.quem.size() <= 40
+          && d.onde is string && d.onde.size() <= 40
+          && d.feito is bool
           && d.ts is timestamp;
       }
       allow read: if true;
