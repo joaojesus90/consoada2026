@@ -1,12 +1,13 @@
-import { abrir } from './store.js';
+import { abrir, LIVRE } from './store.js';
 
 const CATS = [
-  ['pratos', 'Pratos principais', 'Ainda não há pratos principais.'],
-  ['entradas', 'Entradas', 'Ainda ninguém leva entradas.'],
-  ['doces', 'Doces', 'Ainda ninguém leva doces.'],
-  ['bebidas', 'Bebidas', 'Ainda ninguém leva bebidas.'],
-  ['outros', 'Outros', 'Pão, gelo, guardanapos, o que fizer falta.'],
+  ['entradas', 'Entradas', 'Ainda não há entradas.'],
+  ['pratos', 'Jantar', 'Ainda não há jantar.'],
+  ['bebidas', 'Bebidas', 'Ainda não há bebidas.'],
+  ['doces', 'Sobremesas', 'Ninguém pediu sobremesa, mas há espaço.'],
+  ['outros', 'À meia-noite', 'Passas, champanhe, o que fizer falta.'],
 ];
+const livre = (x) => x.quem === LIVRE;
 const $ = (id) => document.getElementById(id);
 const el = (tag, classe, texto) => {
   const e = document.createElement(tag);
@@ -15,8 +16,8 @@ const el = (tag, classe, texto) => {
   return e;
 };
 const lembrar = {
-  ler() { try { return localStorage.getItem('consoada-nome') || ''; } catch { return ''; } },
-  guardar(n) { try { localStorage.setItem('consoada-nome', n); } catch { /* sem armazenamento */ } },
+  ler() { try { return localStorage.getItem('ano-nome') || ''; } catch { return ''; } },
+  guardar(n) { try { localStorage.setItem('ano-nome', n); } catch { /* sem armazenamento */ } },
 };
 
 let loja = null, vistos = null, aEditar = null, relogio;
@@ -34,6 +35,9 @@ function desenhar(itens) {
   itens.sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id));
   const novos = vistos ? itens.filter((x) => !vistos.has(x.id)).map((x) => x.id) : [];
   vistos = new Set(itens.map((x) => x.id));
+  const faltam = itens.filter(livre).length;
+  $('falta').textContent = faltam ? (faltam === 1 ? 'Falta alguém ficar com 1 coisa.' : `Falta alguém ficar com ${faltam} coisas.`) : 'Já está tudo entregue a alguém.';
+  $('falta').className = faltam ? '' : 'feito';
   $('lista').replaceChildren(...CATS.map(([cat, nome, vazio]) => {
     const s = el('section'), topo = el('div', 'topo'), mais = el('button', 'mais', 'Juntar');
     mais.type = 'button';
@@ -47,7 +51,7 @@ function desenhar(itens) {
     for (const x of meus) {
       const li = el('li', novos.includes(x.id) ? 'nova' : ''), b = el('button');
       b.type = 'button';
-      b.append(el('span', 'oque', x.item), el('span', 'de', x.quem));
+      b.append(el('span', 'oque', x.item), livre(x) ? el('span', 'de livre', 'Quem leva?') : el('span', 'de', x.quem));
       b.onclick = () => mostrar(x);
       li.append(b);
       ul.append(li);
@@ -59,15 +63,17 @@ function desenhar(itens) {
 
 function mostrar(x) {
   aEditar = x.id || null;
-  $('folha-titulo').textContent = aEditar ? 'Mudar' : 'Eu levo…';
-  $('guardar').textContent = aEditar ? 'Guardar' : 'Pôr na lista';
+  const ficar = aEditar && livre(x);
+  $('folha-titulo').textContent = ficar ? 'Eu levo isto' : aEditar ? 'Mudar' : 'Eu levo…';
+  $('guardar').textContent = ficar ? 'Fico com isto' : aEditar ? 'Guardar' : 'Pôr na lista';
   $('tirar').hidden = !aEditar;
   $('erro').textContent = '';
   $('item').value = x.item || '';
-  $('quem').value = x.quem || lembrar.ler();
+  $('quem').value = (x.quem && !livre(x) ? x.quem : '') || lembrar.ler();
   for (const r of document.getElementsByName('cat')) r.checked = r.value === x.cat;
   $('folha').showModal();
-  if (!aEditar && x.cat) $('item').focus();
+  if (ficar) $('quem').focus();
+  else if (!aEditar && x.cat) $('item').focus();
 }
 
 function avisar(t) {
@@ -96,8 +102,10 @@ $('form').onsubmit = (ev) => {
     : !v.item ? ['Escreve o que levas.', $('item')]
     : !v.quem ? ['Falta o teu nome.', $('quem')] : [];
   if (falta) { $('erro').textContent = falta; campo.focus(); return; }
-  if (aEditar) gravar(loja.mudar(aEditar, v), 'Alteração guardada.');
-  else { lembrar.guardar(v.quem); gravar(loja.juntar(v), 'Está na lista.'); }
+  if (v.quem === LIVRE) { $('erro').textContent = 'Falta o teu nome.'; $('quem').focus(); return; }
+  lembrar.guardar(v.quem);
+  if (aEditar) gravar(loja.mudar(aEditar, v), 'Guardado.');
+  else gravar(loja.juntar(v), 'Está na lista.');
 };
 $('tirar').onclick = () => {
   if ($('tirar').dataset.certo !== aEditar) {
@@ -108,6 +116,7 @@ $('tirar').onclick = () => {
   gravar(loja.tirar(aEditar), 'Saiu da lista.');
 };
 $('folha').onclose = () => { $('tirar').dataset.certo = ''; $('tirar').textContent = 'Tirar da lista'; };
+for (const c of ['item', 'quem']) $(c).oninput = () => { $('erro').textContent = ''; };
 $('fechar').onclick = () => $('folha').close();
 $('folha').onclick = (e) => { if (e.target === $('folha')) $('folha').close(); };
 $('novo').onclick = () => mostrar({});
@@ -115,7 +124,7 @@ $('partilhar').onclick = async () => {
   const url = location.origin + location.pathname;
   // No computador só copia o link; a partilha do Windows abria o WhatsApp do PC sem sessão iniciada.
   const telemovel = matchMedia('(pointer: coarse)').matches;
-  if (telemovel && navigator.share) { try { await navigator.share({ title: 'Consoada 2026', url }); } catch { /* cancelado */ } return; }
+  if (telemovel && navigator.share) { try { await navigator.share({ title: 'Passagem de Ano', url }); } catch { /* cancelado */ } return; }
   try { await navigator.clipboard.writeText(url); avisar('Link copiado.'); } catch { avisar(url); }
 };
 
